@@ -115,6 +115,28 @@ def test_staging_transform_inherits_required(tmp_path):
     assert staging.tables["roads"].required is False
 
 
+def test_absent_optional_file_is_omitted_from_source_and_staging(tmp_path):
+    _write_area(tmp_path, "False")
+    (tmp_path / "roads.geojson").unlink()
+    source = source_schema.Source(
+        settings=source_schema.SourceSettings(
+            file_metadata=source_schema.read_file_metadata(
+                tmp_path / "file_metadata.tsv"
+            ),
+            expected_column_metadata=source_schema.read_column_metadata(
+                tmp_path / "column_metadata.tsv"
+            ),
+            extensions=SPATIAL,
+        )
+    )
+    staging = staging_schema.Staging(
+        source=source,
+        settings=staging_schema.StagingSettings(name="staging", extensions=SPATIAL),
+    )
+    assert "roads" not in source.tables
+    assert "roads" not in staging.tables
+
+
 def test_clone_select_inherits_and_overrides(tmp_path):
     _source, staging = _source_staging(tmp_path, "False")
     src = lineage_tables.Select(staging.tables["roads"])

@@ -324,6 +324,29 @@ class FileMetadata:
             return getattr(self, item)
 
 
+def _file_regex_present(resolved_path: str) -> bool:
+    """True when an optional dataset's declared source file exists.
+
+    Supports the same simple shell wildcards as the metadata's file_regex.
+    A blank regex resolves to the metadata directory, which is not a source
+    file, so it reads as absent.
+    """
+    if not resolved_path:
+        return False
+    path = Path(resolved_path)
+    if path.is_dir():
+        return False
+    try:
+        if path.is_file():
+            return True
+        parent = path.parent
+        if not parent.is_dir():
+            return False
+        return any(p.is_file() for p in parent.glob(path.name))
+    except OSError:
+        return False
+
+
 class SourceFile:
     def __init__(
         self,
@@ -342,6 +365,7 @@ class SourceFile:
         self.file_regex = Varchar(file_metadata.file_regex)
         self.delim = Raw(delim)
         self.distinct = file_metadata.distinct
+        self.required = file_metadata.required
         self.expected_column_metadata = expected_column_metadata
         self.sql = _interpreters["beeswax_duckdb"].to_sql(self)
         self._node_data = file_metadata._node_data
@@ -492,6 +516,14 @@ class Source(_Schema):
             # untouched (user edits survive a re-source). The lock lives in
             # the file_metadata TSV and is honored here at schema-build time.
             if file.lock_source:
+                continue
+            # Optional (required=false) datasets are allowed to be absent.
+            # A missing file means this dataset is not part of this build;
+            # Staging inherits the omission, so downstream transforms never
+            # reference a source table that cannot exist. DB-native optional
+            # datasets (blank file_regex) are preserved by the caller.
+            if (file.dataset not in settings.bulk and not file.required
+                    and not _file_regex_present(file.file_regex)):
                 continue
             source_file = SourceFile(
                 file_metadata=file,
@@ -775,5 +807,6 @@ def init_file_metadata(
             "dataset",
             "file_regex",
             "delim",
+            "required",
         ]
     ).to_csv(path, sep="\t", header=True, index=False)
