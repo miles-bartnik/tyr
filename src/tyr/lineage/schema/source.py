@@ -579,6 +579,10 @@ class Source(_Schema):
                 "expected_column_metadata",
                 source_file.expected_column_metadata,
             )
+            # Metadata schema this table belongs to: "world" (region build)
+            # or "canvas" (user custom data). Staging filters on this so the
+            # two staging schemas stay independent.
+            source_table.metadata_schema = getattr(file, "schema", "staging")
 
             source_tables.add(source_table)
 

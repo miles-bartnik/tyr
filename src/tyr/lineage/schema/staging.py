@@ -29,12 +29,18 @@ class StagingSettings(_SchemaSettings):
 
 
 class Staging(_Schema):
-    def __init__(self, source: Source, settings: StagingSettings):
+    def __init__(self, source: Source, settings: StagingSettings,
+                 table_filter=None):
         self.source = source
 
         tables = TableList([])
 
         for table in self.source.tables.list_tables():
+            # Optional per-schema selection: the caller builds world and
+            # canvas staging from the same Source, each taking only its own
+            # metadata-schema tables.
+            if table_filter is not None and not table_filter(table):
+                continue
             staging_table = staging_table_transform(table, settings)
 
             tables.add(staging_table)
