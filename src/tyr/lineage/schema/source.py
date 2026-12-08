@@ -65,6 +65,12 @@ def read_column_metadata(filepath: str, separator: str = "\t", schema: str = Non
         if link_field not in column_metadata.columns:
             column_metadata[link_field] = ""
 
+    # description / notes are free-text documentation fields. They are optional
+    # on older metadata files and always present on the in-memory frame.
+    for text_field in ["description", "notes"]:
+        if text_field not in column_metadata.columns:
+            column_metadata[text_field] = ""
+
     # on_regex_mismatch may be absent in metadata files written before the field
     # existed -- default to FAIL (strict) rather than failing the read.
     if "on_regex_mismatch" not in column_metadata.columns:
@@ -166,6 +172,10 @@ class ColumnMetadata:
     :type on_regex_mismatch: str
     :param ordinal_position: Column order
     :type ordinal_position: int
+    :param description: Free-text description of the column. Default: ``''``
+    :type description: str
+    :param notes: Free-text notes about the column. Default: ``''``
+    :type notes: str
     """
 
     def __init__(self, column_metadata: pd.Series):
@@ -223,6 +233,8 @@ class ColumnMetadata:
         self.on_regex_mismatch = str(column_metadata.get("on_regex_mismatch", "")) or "FAIL"
         self.ordinal_position = int(column_metadata["ordinal_position"])
         self.schema = str(column_metadata["schema"])
+        self.description = str(column_metadata.get("description", ""))
+        self.notes = str(column_metadata.get("notes", ""))
         self._node_data = {
             "dataset": self.dataset,
             "column_name": self.column_name,
@@ -245,6 +257,8 @@ class ColumnMetadata:
             "on_regex_mismatch": self.on_regex_mismatch,
             "ordinal_position": str(self.ordinal_position),
             "schema": self.schema,
+            "description": self.description,
+            "notes": self.notes,
             "type": str(type(self)),
             "base": str(type(self)),
             "label": self.dataset + "." + self.column_name,
@@ -724,6 +738,8 @@ def init_column_metadata(
             "scale_factor",
             "default_value",
             "ordinal_position",
+            "description",
+            "notes",
         ]
     )
 
@@ -782,6 +798,8 @@ def init_column_metadata(
                     "scale_factor": None,
                     "default_value": None,
                     "ordinal_position": i,
+                    "description": None,
+                    "notes": None,
                 }
             )
 

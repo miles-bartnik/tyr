@@ -535,6 +535,8 @@ def staging_column_transform(source_column: lineage_columns.WildCard, column_met
     setattr(output, "var_type", column_metadata.var_type)
     setattr(output, "regex", column_metadata.regex)
     setattr(output, "on_regex_mismatch", column_metadata.on_regex_mismatch)
+    setattr(output, "description", getattr(column_metadata, "description", ""))
+    setattr(output, "notes", getattr(column_metadata, "notes", ""))
 
     return output
 
@@ -734,8 +736,10 @@ def staging_column_link_transform(column, column_metadata, link_key_expression):
         "var_type",
         "regex",
         "on_regex_mismatch",
+        "description",
+        "notes",
     ]:
-        setattr(output, attribute, getattr(column, attribute))
+        setattr(output, attribute, getattr(column, attribute, ""))
 
     return output
 
